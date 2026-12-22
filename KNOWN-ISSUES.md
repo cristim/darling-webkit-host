@@ -73,6 +73,18 @@ This is the answer to the question the whole proxy rests on, and it is positive.
    correctly, but it makes single-shot probes unreliable on media pages; use
    `--settle` generously.
 
+6. **`--render` saves nothing with the `webkitgtk` backend.** That backend
+   returns `DWB_PIXEL_RGBA` or `DWB_PIXEL_RGB` frames, and `main.c` only writes
+   `DWB_PIXEL_JPEG` and `DWB_PIXEL_BGRA` ones. There is no error message either.
+   Found by reading the code.
+
+7. **The build needs WebKitGTK even though CMake treats it as optional.**
+   Without `webkit2gtk-4.1`, CMake leaves out `webkitgtk.c`, but `registry.c`
+   still refers to `dwb_backend_webkitgtk`. Found by reading the code.
+
+8. **`clienttest` and `shmtest` create their shared-memory file in a hardcoded
+   home directory**, so they fail on any other machine.
+
 ## Bugs already found and fixed
 
 - `header[10]` in the WebSocket sender could not hold header+payload; the
@@ -104,15 +116,6 @@ are installed on this host, so they would be untestable code. The interface
 takes a new engine as one file plus one line in `registry.c`; CMake already
 gates compilation on the dependency being present.
 
-`--serve` (the guest protocol) is deliberately unimplemented and fails loudly.
-It is unreachable until the guest-side spikes pass: AF_UNIX reachability,
-shared-memory frame transport, and guest-side compositing.
-
-## The blocker this work does not touch
-
-`-[NSWindow setContentViewController:]` is unimplemented in
-`src/external/cocotron/AppKit/NSWindow.m`. YouLearn v0.3.1 throws there
-(`MainWindowController..cfyc + 652` <- `AppDelegate.openMainWindow`) when it
-builds its main window, so it still cannot launch no matter how good the host
-engine is. That is an AppKit gap, not a WebKit one, and it is a much smaller
-job than anything in this repository.
+The guest half. `--serve` implements the host side of the protocol (PR #4), and
+`clienttest` and `shmtest` exercise it from the host, but nothing in Darling
+connects to it yet.
